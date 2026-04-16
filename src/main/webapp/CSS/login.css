@@ -1,0 +1,142 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #000;
+    height: 100vh;
+}
+
+/* LAYOUT */
+.login-wrapper {
+    display: flex;
+    height: 100vh;
+}
+
+/* LEFT SIDE (LOGO) */
+.image-section {
+    flex: 1.1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #000;
+}
+
+/* LOGO */
+.hero-logo {
+    max-width: 85%;
+    max-height: 80vh;
+}
+
+/* RIGHT SIDE */
+.form-section {
+    flex: 0.9;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #000;
+}
+
+/* FORM CONTAINER */
+.login-container {
+    width: 380px;
+}
+
+/* TITLE */
+.login-container h2 {
+    color: #fff;
+    font-size: 2.2rem;
+    margin-bottom: 30px;
+}
+
+/* FORM */
+.login-container form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+/* INPUTS */
+.login-container input {
+    width: 100%;
+    padding: 14px 0;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid #555;
+    color: #fff;
+    font-size: 1rem;
+    outline: none;
+}
+
+/* SELECT FIXED */
+.login-container select {
+    width: 100%;
+    padding: 14px 28px 14px 0;
+    background-color: #000;
+    border: none;
+    border-bottom: 2px solid #555;
+    color: #fff;
+    font-size: 1rem;
+    outline: none;
+
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+
+    background-image: url("data:image/svg+xml;utf8,<svg fill='white' height='20' viewBox='0 0 24 24' width='20' xmlns='http://www.w3.org/2000/svg'><path d='M7 10l5 5 5-5z'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right center;
+}
+
+/* PLACEHOLDER */
+.login-container input::placeholder {
+    color: #aaa;
+}
+
+/* FOCUS EFFECT */
+.login-container input:focus,
+.login-container select:focus {
+    border-bottom: 2px solid #ff0000;
+}
+
+/* DROPDOWN OPTIONS */
+.login-container select option {
+    background: #111;
+    color: #fff;
+}
+
+/* BUTTON */
+.login-container button {
+    margin-top: 10px;
+    padding: 14px;
+    background: #ff0000;
+    border: none;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.login-container button:hover {
+    background: #cc0000;
+}
+
+/* TEXT */
+.login-container p {
+    margin-top: 20px;
+    color: #ccc;
+}
+
+.login-container a {
+    color: #ff0000;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.login-container a:hover {
+    text-decoration: underline;
+}
