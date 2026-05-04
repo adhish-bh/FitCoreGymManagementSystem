@@ -9,11 +9,11 @@
 
     <div class="footer-grid">
         <div class="footer-column">
-            <h3>About FitCore</h3>
-            <a href="#">About the System</a>
-            <a href="#">Getting Started</a>
-            <a href="#">Help Center</a>
-            <a href="#">Contact</a>
+           <a href="${pageContext.request.contextPath}/about">About FitCore</a>
+<a href="${pageContext.request.contextPath}/about-system">About the System</a>
+<a href="${pageContext.request.contextPath}/getting-started">Getting Started</a>
+<a href="${pageContext.request.contextPath}/help">Help Center</a>
+<a href="${pageContext.request.contextPath}/contact">Contact</a>
         </div>
 
         <div class="footer-column">

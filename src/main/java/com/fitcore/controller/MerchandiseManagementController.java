@@ -1,65 +1,94 @@
 package com.fitcore.controller;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import com.fitcore.model.MerchandiseModel;
 import com.fitcore.service.MerchandiseService;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.*;
 
 @WebServlet(asyncSupported = true, urlPatterns = {"/admin/merchandise"})
 public class MerchandiseManagementController extends HttpServlet {
-    private static final long serialVersionUID = 1L;
 
-    private MerchandiseService merchandiseService = new MerchandiseService();
+    private MerchandiseService service = new MerchandiseService();
 
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String action = req.getParameter("action");
-
-        if (action == null) {
-            req.setAttribute("merchandiseList", merchandiseService.getAllMerchandise());
-            req.getRequestDispatcher("/WEB-INF/pages/manageMerchandise.jsp").forward(req, resp);
-        } else if ("edit".equals(action)) {
-            int merchandiseId = Integer.parseInt(req.getParameter("id"));
-            req.setAttribute("editMerchandise", merchandiseService.getMerchandiseById(merchandiseId));
-            req.setAttribute("merchandiseList", merchandiseService.getAllMerchandise());
-            req.getRequestDispatcher("/WEB-INF/pages/manageMerchandise.jsp").forward(req, resp);
-        } else if ("delete".equals(action)) {
-            int merchandiseId = Integer.parseInt(req.getParameter("id"));
-            merchandiseService.deleteMerchandise(merchandiseId);
-            resp.sendRedirect(req.getContextPath() + "/admin/merchandise");
-        }
+        List<MerchandiseModel> list = service.getAllMerchandise();
+        req.setAttribute("merchandiseList", list);
+        req.getRequestDispatcher("/WEB-INF/pages/manageMerchandise.jsp").forward(req, resp);
     }
 
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String merchandiseIdValue = req.getParameter("merchandiseId");
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        MerchandiseModel m = new MerchandiseModel();
 
-        MerchandiseModel merchandise = new MerchandiseModel();
-        merchandise.setItemName(req.getParameter("itemName"));
-        merchandise.setCategory(req.getParameter("category"));
-        merchandise.setPrice(Double.parseDouble(req.getParameter("price")));
-        merchandise.setStockQuantity(Integer.parseInt(req.getParameter("stockQuantity")));
-        merchandise.setSize(req.getParameter("size"));
-        merchandise.setStatus(req.getParameter("status"));
+        m.setItemName(req.getParameter("itemName"));
+        m.setCategory(req.getParameter("category"));
+        m.setPrice(Double.parseDouble(req.getParameter("price")));
+        m.setStockQuantity(Integer.parseInt(req.getParameter("stockQuantity")));
+        m.setSize(req.getParameter("size"));
+        m.setStatus(req.getParameter("status"));
 
-        boolean result;
-        if (merchandiseIdValue == null || merchandiseIdValue.trim().isEmpty()) {
-            result = merchandiseService.addMerchandise(merchandise);
-        } else {
-            merchandise.setMerchandiseId(Integer.parseInt(merchandiseIdValue));
-            result = merchandiseService.updateMerchandise(merchandise);
+        boolean result = service.addMerchandise(m);
+        send(resp, result, "Added");
+    }
+
+    protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        Map<String,String> data = parseBody(req);
+
+        MerchandiseModel m = new MerchandiseModel();
+
+        m.setMerchandiseId(Integer.parseInt(data.get("merchandiseId")));
+        m.setItemName(data.get("itemName"));
+        m.setCategory(data.get("category"));
+        m.setPrice(Double.parseDouble(data.get("price")));
+        m.setStockQuantity(Integer.parseInt(data.get("stockQuantity")));
+        m.setSize(data.get("size"));
+        m.setStatus(data.get("status"));
+
+        boolean result = service.updateMerchandise(m);
+        send(resp, result, "Updated");
+    }
+
+    protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        int id = Integer.parseInt(req.getParameter("id"));
+        boolean result = service.deleteMerchandise(id);
+        send(resp, result, "Deleted");
+    }
+
+    private void send(HttpServletResponse resp, boolean ok, String msg) throws IOException {
+        resp.setStatus(ok ? 200 : 400);
+        resp.getWriter().write(msg);
+    }
+
+    private Map<String,String> parseBody(HttpServletRequest req) throws IOException {
+        Map<String,String> map = new HashMap<>();
+        StringBuilder sb = new StringBuilder();
+
+        BufferedReader br = req.getReader();
+        String line;
+
+        while((line = br.readLine()) != null){
+            sb.append(line);
         }
 
-        if (result) {
-            resp.sendRedirect(req.getContextPath() + "/admin/merchandise");
-        } else {
-            req.setAttribute("error", "Operation failed.");
-            req.setAttribute("merchandiseList", merchandiseService.getAllMerchandise());
-            req.getRequestDispatcher("/WEB-INF/pages/manageMerchandise.jsp").forward(req, resp);
+        for(String pair : sb.toString().split("&")){
+            String[] kv = pair.split("=");
+            if(kv.length == 2){
+                map.put(
+                    URLDecoder.decode(kv[0], StandardCharsets.UTF_8),
+                    URLDecoder.decode(kv[1], StandardCharsets.UTF_8)
+                );
+            }
         }
+
+        return map;
     }
 }

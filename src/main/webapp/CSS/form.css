@@ -1,57 +1,90 @@
-.form-box {
-    background: #0b0b0b;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 18px;
-    padding: 28px;
-    margin-top: 20px;
-}
-
-.form-box form {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 18px;
-}
-
-.form-box input,
-.form-box select {
-    width: 100%;
-    padding: 14px 16px;
-    background: #111;
+body {
+    background: black;
     color: white;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
-    outline: none;
-    font-size: 0.98rem;
+    font-family: Arial;
 }
 
-.form-box input:focus,
-.form-box select:focus {
-    border-color: #ff1e1e;
+.container {
+    padding: 40px;
 }
 
-.form-box button {
-    grid-column: span 2;
-    padding: 14px;
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table th {
+    color: #ff1e1e;
+    padding: 12px;
+}
+
+.table td {
+    padding: 12px;
+}
+
+.open-modal-btn {
     background: #ff1e1e;
     color: white;
+    padding: 10px 20px;
     border: none;
-    border-radius: 10px;
-    font-size: 1rem;
-    font-weight: 700;
     cursor: pointer;
-    transition: 0.2s ease;
 }
 
-.form-box button:hover {
-    background: #d60000;
+.table-action-btn {
+    color: #ff1e1e;
+    border: none;
+    background: none;
+    cursor: pointer;
 }
 
-@media (max-width: 800px) {
-    .form-box form {
-        grid-template-columns: 1fr;
-    }
+.table-delete-btn {
+    color: red;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
 
-    .form-box button {
-        grid-column: span 1;
-    }
+/* MODAL */
+.modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0,0,0,0.8);
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+}
+
+.modal-overlay.active {
+    display: flex;
+}
+
+.modal-box {
+    background: #111;
+    padding: 30px;
+    width: 600px;
+    border-radius: 10px;
+}
+
+.modal-box form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.modal-box input,
+.modal-box select {
+    padding: 10px;
+    background: black;
+    color: white;
+    border: 1px solid #444;
+}
+
+.modal-box button {
+    grid-column: span 2;
+    background: red;
+    padding: 10px;
+    border: none;
+    color: white;
 }

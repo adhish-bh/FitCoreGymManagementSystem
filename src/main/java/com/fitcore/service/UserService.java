@@ -92,4 +92,30 @@ public class UserService {
 
         return user;
     }
+    public boolean updateUser(UserModel user) {
+        boolean result = false;
+        String sql = "UPDATE users SET full_name=?, email=?, phone=?, role=?, membership_type=?, status=? WHERE user_id=?";
+
+        try {
+            Connection con = DbConfig.getDbConnection();
+            PreparedStatement ps = con.prepareStatement(sql);
+
+            ps.setString(1, user.getFullName());
+            ps.setString(2, user.getEmail());
+            ps.setString(3, user.getPhone());
+            ps.setString(4, user.getRole());
+            ps.setString(5, user.getMembershipType());
+            ps.setString(6, user.getStatus());
+            ps.setInt(7, user.getUserId());
+
+            result = ps.executeUpdate() > 0;
+
+            ps.close();
+            con.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return result;
+    }
 }

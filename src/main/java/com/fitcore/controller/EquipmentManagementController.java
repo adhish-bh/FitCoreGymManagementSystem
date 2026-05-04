@@ -1,6 +1,12 @@
 package com.fitcore.controller;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import com.fitcore.model.EquipmentModel;
 import com.fitcore.service.EquipmentService;
@@ -18,47 +24,72 @@ public class EquipmentManagementController extends HttpServlet {
     private EquipmentService equipmentService = new EquipmentService();
 
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String action = req.getParameter("action");
-
-        if (action == null) {
-            req.setAttribute("equipmentList", equipmentService.getAllEquipment());
-            req.getRequestDispatcher("/WEB-INF/pages/manageEquipment.jsp").forward(req, resp);
-        } else if ("edit".equals(action)) {
-            int equipmentId = Integer.parseInt(req.getParameter("id"));
-            req.setAttribute("editEquipment", equipmentService.getEquipmentById(equipmentId));
-            req.setAttribute("equipmentList", equipmentService.getAllEquipment());
-            req.getRequestDispatcher("/WEB-INF/pages/manageEquipment.jsp").forward(req, resp);
-        } else if ("delete".equals(action)) {
-            int equipmentId = Integer.parseInt(req.getParameter("id"));
-            equipmentService.deleteEquipment(equipmentId);
-            resp.sendRedirect(req.getContextPath() + "/admin/equipment");
-        }
+        List<EquipmentModel> list = equipmentService.getAllEquipment();
+        req.setAttribute("equipmentList", list);
+        req.getRequestDispatcher("/WEB-INF/pages/manageEquipment.jsp").forward(req, resp);
     }
 
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String equipmentIdValue = req.getParameter("equipmentId");
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        EquipmentModel eq = new EquipmentModel();
+        eq.setEquipmentName(req.getParameter("equipmentName"));
+        eq.setEquipmentType(req.getParameter("equipmentType"));
+        eq.setQuantity(Integer.parseInt(req.getParameter("quantity")));
+        eq.setConditionStatus(req.getParameter("conditionStatus"));
+        eq.setPurchaseDate(req.getParameter("purchaseDate"));
 
-        EquipmentModel equipment = new EquipmentModel();
-        equipment.setEquipmentName(req.getParameter("equipmentName"));
-        equipment.setEquipmentType(req.getParameter("equipmentType"));
-        equipment.setQuantity(Integer.parseInt(req.getParameter("quantity")));
-        equipment.setConditionStatus(req.getParameter("conditionStatus"));
-        equipment.setPurchaseDate(req.getParameter("purchaseDate"));
+        boolean result = equipmentService.addEquipment(eq);
 
-        boolean result;
-        if (equipmentIdValue == null || equipmentIdValue.trim().isEmpty()) {
-            result = equipmentService.addEquipment(equipment);
-        } else {
-            equipment.setEquipmentId(Integer.parseInt(equipmentIdValue));
-            result = equipmentService.updateEquipment(equipment);
+        send(resp, result, "Equipment added successfully.");
+    }
+
+    protected void doPut(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        Map<String,String> data = parseBody(req);
+
+        EquipmentModel eq = new EquipmentModel();
+        eq.setEquipmentId(Integer.parseInt(data.get("equipmentId")));
+        eq.setEquipmentName(data.get("equipmentName"));
+        eq.setEquipmentType(data.get("equipmentType"));
+        eq.setQuantity(Integer.parseInt(data.get("quantity")));
+        eq.setConditionStatus(data.get("conditionStatus"));
+        eq.setPurchaseDate(data.get("purchaseDate"));
+
+        boolean result = equipmentService.updateEquipment(eq);
+
+        send(resp, result, "Equipment updated successfully.");
+    }
+
+    protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        int id = Integer.parseInt(req.getParameter("id"));
+        boolean result = equipmentService.deleteEquipment(id);
+
+        send(resp, result, "Equipment deleted successfully.");
+    }
+
+    private void send(HttpServletResponse resp, boolean ok, String msg) throws IOException {
+        resp.setStatus(ok ? 200 : 400);
+        resp.getWriter().write(msg);
+    }
+
+    private Map<String,String> parseBody(HttpServletRequest req) throws IOException {
+        Map<String,String> map = new HashMap<>();
+        StringBuilder sb = new StringBuilder();
+        BufferedReader br = req.getReader();
+        String line;
+
+        while ((line = br.readLine()) != null) {
+            sb.append(line);
         }
 
-        if (result) {
-            resp.sendRedirect(req.getContextPath() + "/admin/equipment");
-        } else {
-            req.setAttribute("error", "Operation failed.");
-            req.setAttribute("equipmentList", equipmentService.getAllEquipment());
-            req.getRequestDispatcher("/WEB-INF/pages/manageEquipment.jsp").forward(req, resp);
+        for (String pair : sb.toString().split("&")) {
+            String[] kv = pair.split("=");
+            if (kv.length == 2) {
+                map.put(
+                    URLDecoder.decode(kv[0], StandardCharsets.UTF_8),
+                    URLDecoder.decode(kv[1], StandardCharsets.UTF_8)
+                );
+            }
         }
+
+        return map;
     }
 }
