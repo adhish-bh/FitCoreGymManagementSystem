@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <title>About the System</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/CSS/dashboard.css?v=21">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/CSS/dashboard.css?v=50">
 </head>
 
 <body class="info-page">

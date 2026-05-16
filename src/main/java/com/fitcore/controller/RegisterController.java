@@ -29,38 +29,30 @@ public class RegisterController extends HttpServlet {
         String password = req.getParameter("password");
         String membershipType = req.getParameter("membershipType");
 
-        if (fullName == null || fullName.trim().isEmpty()) {
-            req.setAttribute("error", "Full name is required.");
+        String error = validateRegistration(fullName, email, phone, password, membershipType);
+
+        if (error != null) {
+            req.setAttribute("error", error);
+            preserveRegisterValues(req, fullName, email, phone, membershipType);
             req.getRequestDispatcher("/WEB-INF/pages/register.jsp").forward(req, resp);
             return;
         }
 
-        if (email == null || !email.contains("@")) {
-            req.setAttribute("error", "Please enter a valid email.");
-            req.getRequestDispatcher("/WEB-INF/pages/register.jsp").forward(req, resp);
-            return;
-        }
-
-        if (phone == null || phone.trim().isEmpty()) {
-            req.setAttribute("error", "Phone number is required.");
-            req.getRequestDispatcher("/WEB-INF/pages/register.jsp").forward(req, resp);
-            return;
-        }
-
-        if (password == null || password.length() < 6) {
-            req.setAttribute("error", "Password must be at least 6 characters.");
-            req.getRequestDispatcher("/WEB-INF/pages/register.jsp").forward(req, resp);
-            return;
-        }
+        fullName = fullName.trim();
+        email = email.trim().toLowerCase();
+        phone = phone.trim();
+        membershipType = membershipType.trim();
 
         if (registerService.isEmailExists(email)) {
-            req.setAttribute("error", "Email already exists.");
+            req.setAttribute("error", "Email address already exists.");
+            preserveRegisterValues(req, fullName, email, phone, membershipType);
             req.getRequestDispatcher("/WEB-INF/pages/register.jsp").forward(req, resp);
             return;
         }
 
         if (registerService.isPhoneExists(phone)) {
             req.setAttribute("error", "Phone number already exists.");
+            preserveRegisterValues(req, fullName, email, phone, membershipType);
             req.getRequestDispatcher("/WEB-INF/pages/register.jsp").forward(req, resp);
             return;
         }
@@ -79,8 +71,95 @@ public class RegisterController extends HttpServlet {
             req.setAttribute("success", "Registration successful. Please login.");
             req.getRequestDispatcher("/WEB-INF/pages/login.jsp").forward(req, resp);
         } else {
-            req.setAttribute("error", "Registration failed.");
+            req.setAttribute("error", "Registration failed. Please try again.");
+            preserveRegisterValues(req, fullName, email, phone, membershipType);
             req.getRequestDispatcher("/WEB-INF/pages/register.jsp").forward(req, resp);
         }
+    }
+
+    private String validateRegistration(String fullName, String email, String phone,
+                                        String password, String membershipType) {
+
+        if (isEmpty(fullName)) {
+            return "Full name is required.";
+        }
+
+        if (!fullName.trim().matches("^[A-Za-z ]+$")) {
+            return "Full name must contain letters and spaces only.";
+        }
+
+        if (fullName.trim().length() < 3) {
+            return "Full name must be at least 3 characters long.";
+        }
+
+        if (fullName.trim().length() > 80) {
+            return "Full name must not exceed 80 characters.";
+        }
+
+        if (isEmpty(email)) {
+            return "Email address is required.";
+        }
+
+        if (!email.trim().matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
+            return "Please enter a valid email address.";
+        }
+
+        if (email.trim().length() > 100) {
+            return "Email address must not exceed 100 characters.";
+        }
+
+        if (isEmpty(phone)) {
+            return "Phone number is required.";
+        }
+
+        if (!phone.trim().matches("^[0-9]{10}$")) {
+            return "Phone number must contain exactly 10 digits.";
+        }
+
+        if (isEmpty(password)) {
+            return "Password is required.";
+        }
+
+        if (password.length() < 6) {
+            return "Password must be at least 6 characters long.";
+        }
+
+        if (password.length() > 30) {
+            return "Password must not exceed 30 characters.";
+        }
+
+        if (password.contains(" ")) {
+            return "Password must not contain spaces.";
+        }
+
+        if (!password.matches(".*[A-Za-z].*")) {
+            return "Password must contain at least one letter.";
+        }
+
+        if (!password.matches(".*[0-9].*")) {
+            return "Password must contain at least one number.";
+        }
+
+        if (isEmpty(membershipType)) {
+            return "Membership type is required.";
+        }
+
+        if (!membershipType.equals("Standard") && !membershipType.equals("Premium")) {
+            return "Membership type must be Standard or Premium.";
+        }
+
+        return null;
+    }
+
+    private void preserveRegisterValues(HttpServletRequest req, String fullName, String email,
+                                        String phone, String membershipType) {
+        req.setAttribute("fullNameValue", fullName);
+        req.setAttribute("emailValue", email);
+        req.setAttribute("phoneValue", phone);
+        req.setAttribute("membershipTypeValue", membershipType);
+    }
+
+    private boolean isEmpty(String value) {
+        return value == null || value.trim().isEmpty();
     }
 }

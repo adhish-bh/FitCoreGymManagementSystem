@@ -26,13 +26,16 @@ public class LoginController extends HttpServlet {
         String email = req.getParameter("email");
         String password = req.getParameter("password");
 
-        if (email == null || email.trim().isEmpty() || password == null || password.trim().isEmpty()) {
-            req.setAttribute("error", "Email and password are required.");
+        String error = validateLogin(email, password);
+
+        if (error != null) {
+            req.setAttribute("error", error);
+            req.setAttribute("emailValue", email);
             req.getRequestDispatcher("/WEB-INF/pages/login.jsp").forward(req, resp);
             return;
         }
 
-        UserModel user = loginService.loginUser(email, password);
+        UserModel user = loginService.loginUser(email.trim().toLowerCase(), password);
 
         if (user != null) {
             SessionUtil.setSession(req, "userId", user.getUserId());
@@ -45,8 +48,41 @@ public class LoginController extends HttpServlet {
                 resp.sendRedirect(req.getContextPath() + "/user/dashboard");
             }
         } else {
-            req.setAttribute("error", "Invalid email or password.");
+            req.setAttribute("error", "Invalid email or password, or your account is inactive.");
+            req.setAttribute("emailValue", email);
             req.getRequestDispatcher("/WEB-INF/pages/login.jsp").forward(req, resp);
         }
+    }
+
+    private String validateLogin(String email, String password) {
+        if (isEmpty(email)) {
+            return "Email address is required.";
+        }
+
+        if (!email.trim().matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
+            return "Please enter a valid email address.";
+        }
+
+        if (isEmpty(password)) {
+            return "Password is required.";
+        }
+
+        if (password.length() < 6) {
+            return "Password must be at least 6 characters long.";
+        }
+
+        if (password.length() > 30) {
+            return "Password must not exceed 30 characters.";
+        }
+
+        if (password.contains(" ")) {
+            return "Password must not contain spaces.";
+        }
+
+        return null;
+    }
+
+    private boolean isEmpty(String value) {
+        return value == null || value.trim().isEmpty();
     }
 }

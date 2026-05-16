@@ -1,5 +1,8 @@
 <%@ page import="java.util.List" %>
+<%@ page import="java.util.ArrayList" %>
 <%@ page import="com.fitcore.model.UserModel" %>
+<%@ page import="com.fitcore.dsa.DSAAlgorithms" %>
+<%@ page import="com.fitcore.dsa.DSAStore" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 
 <%!
@@ -14,16 +17,72 @@
     }
 %>
 
+<%
+    List<UserModel> originalUserList = (List<UserModel>) request.getAttribute("userList");
+    List<UserModel> userList = new ArrayList<UserModel>();
+
+    if (originalUserList != null) {
+        userList.addAll(originalUserList);
+    }
+
+    String sort = request.getParameter("sort");
+
+    if ("name".equals(sort)) {
+        DSAAlgorithms.sortUsersByName(userList);
+    } else if ("email".equals(sort)) {
+        DSAAlgorithms.sortUsersByEmail(userList);
+    }
+
+    String binaryEmail = request.getParameter("binaryEmail");
+    UserModel binaryResult = null;
+    boolean binarySearchUsed = false;
+
+    if (binaryEmail != null && !binaryEmail.trim().isEmpty()) {
+        binarySearchUsed = true;
+
+        List<UserModel> sortedEmailList = new ArrayList<UserModel>();
+        sortedEmailList.addAll(userList);
+
+        DSAAlgorithms.sortUsersByEmail(sortedEmailList);
+        binaryResult = DSAAlgorithms.binarySearchUserByEmail(sortedEmailList, binaryEmail);
+    }
+
+    String queueMessage = "";
+    String queueAction = request.getParameter("queueAction");
+
+    if ("enqueue".equals(queueAction)) {
+        String requestText = request.getParameter("requestText");
+
+        if (requestText != null && !requestText.trim().isEmpty()) {
+            DSAStore.addMembershipRequest(requestText.trim());
+            queueMessage = "Membership request added.";
+        } else {
+            queueMessage = "Request cannot be empty.";
+        }
+    } else if ("dequeue".equals(queueAction)) {
+        String processedRequest = DSAStore.processMembershipRequest();
+
+        if (processedRequest == null) {
+            queueMessage = "No pending membership requests.";
+        } else {
+            queueMessage = "Processed request: " + processedRequest;
+        }
+    }
+
+    List<String> membershipQueue = DSAStore.getMembershipQueueItems();
+%>
+
 <!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
     <title>User Management - FitCore</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/CSS/dashboard.css?v=20">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/CSS/form.css?v=20">
+<link rel="stylesheet" href="${pageContext.request.contextPath}/CSS/dashboard.css?v=58">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/CSS/form.css?v=57">
 </head>
 
-<body>
+<body class="dashboard-gradient-page">
+
 <jsp:include page="header.jsp" />
 
 <main class="dashboard-page">
@@ -33,7 +92,7 @@
             <p class="hero-tag">FITCORE USER MODULE</p>
             <h1>User Management</h1>
             <p class="hero-description">
-                Review, update, and manage registered gym members and administrative users.
+                Review, update, search, sort, and manage registered FitCore users.
             </p>
         </div>
 
@@ -43,15 +102,115 @@
     </section>
 
     <section class="module-section">
-        <div class="section-heading action-heading">
-            <div>
+
+        <div class="records-topbar">
+            <div class="records-title-block">
+                <p class="section-tag">USER TOOLS</p>
+                <h2>Manage User Records</h2>
+                <p>Use quick tools to organize records, find users, and handle membership requests.</p>
+            </div>
+        </div>
+
+        <div class="management-tools">
+
+            <div class="tool-group">
+                <span>Sort Users</span>
+                <a href="${pageContext.request.contextPath}/admin/users?sort=name">Name</a>
+                <a href="${pageContext.request.contextPath}/admin/users?sort=email">Email</a>
+                <a href="${pageContext.request.contextPath}/admin/users">Reset</a>
+            </div>
+
+            <form method="get" action="${pageContext.request.contextPath}/admin/users" class="tool-search-form">
+                <input type="email" name="binaryEmail" placeholder="Find user by email"
+                       value="<%= safe(binaryEmail) %>" required>
+                <button type="submit">Find</button>
+            </form>
+
+            <% if ("name".equals(sort)) { %>
+                <div class="tool-result">
+                    Users are currently sorted by name.
+                </div>
+            <% } else if ("email".equals(sort)) { %>
+                <div class="tool-result">
+                    Users are currently sorted by email.
+                </div>
+            <% } %>
+
+            <% if (binarySearchUsed) { %>
+                <% if (binaryResult != null) { %>
+                    <div class="tool-result">
+                        Found user:
+                        <strong><%= safe(binaryResult.getFullName()) %></strong>
+                        |
+                        <%= safe(binaryResult.getEmail()) %>
+                        |
+                        <%= safe(binaryResult.getRole()) %>
+                    </div>
+                <% } else { %>
+                    <div class="tool-result muted">
+                        No user found for: <strong><%= safe(binaryEmail) %></strong>
+                    </div>
+                <% } %>
+            <% } %>
+
+        </div>
+
+        <div class="management-tools">
+
+            <div class="tool-group">
+                <span>Membership Requests</span>
+            </div>
+
+            <form method="get" action="${pageContext.request.contextPath}/admin/users" class="tool-search-form">
+                <input type="hidden" name="queueAction" value="enqueue">
+                <input type="text" name="requestText" placeholder="Example: Upgrade user to Premium" required>
+                <button type="submit">Add Request</button>
+            </form>
+
+            <form method="get" action="${pageContext.request.contextPath}/admin/users" class="tool-search-form">
+                <input type="hidden" name="queueAction" value="dequeue">
+                <button type="submit">Process Next</button>
+            </form>
+
+            <% if (queueMessage != null && !queueMessage.trim().isEmpty()) { %>
+                <div class="tool-result">
+                    <%= safe(queueMessage) %>
+                </div>
+            <% } %>
+
+            <div class="tool-result muted">
+                <strong>Pending Requests:</strong>
+                <% if (membershipQueue != null && !membershipQueue.isEmpty()) { %>
+                    <ol style="margin-top: 10px; margin-left: 20px;">
+                        <% for (String item : membershipQueue) { %>
+                            <li><%= safe(item) %></li>
+                        <% } %>
+                    </ol>
+                <% } else { %>
+                    <span>No pending membership requests.</span>
+                <% } %>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="module-section">
+
+        <div class="records-topbar">
+            <div class="records-title-block">
                 <p class="section-tag">USER RECORDS</p>
                 <h2>Registered Users</h2>
+                <p>Search, review, update, and remove registered FitCore users.</p>
+            </div>
+
+            <div class="table-search-box">
+                <input type="text" id="userSearch" placeholder="Search users...">
             </div>
         </div>
 
         <div class="table-wrapper">
-            <table class="styled-table">
+            <table class="styled-table" id="userTable">
                 <thead>
                     <tr>
                         <th>ID</th>
@@ -67,8 +226,6 @@
 
                 <tbody>
                 <%
-                    List<UserModel> userList = (List<UserModel>) request.getAttribute("userList");
-
                     if (userList != null && !userList.isEmpty()) {
                         for (UserModel user : userList) {
                 %>
@@ -79,36 +236,44 @@
                         <td><%= safe(user.getPhone()) %></td>
                         <td><%= safe(user.getRole()) %></td>
                         <td><%= safe(user.getMembershipType()) %></td>
-                        <td><%= safe(user.getStatus()) %></td>
-                        <td>
-                            <button
-                                type="button"
-                                class="table-action-btn"
-                                data-id="<%= user.getUserId() %>"
-                                data-name="<%= safe(user.getFullName()) %>"
-                                data-email="<%= safe(user.getEmail()) %>"
-                                data-phone="<%= safe(user.getPhone()) %>"
-                                data-role="<%= safe(user.getRole()) %>"
-                                data-membership="<%= safe(user.getMembershipType()) %>"
-                                data-status="<%= safe(user.getStatus()) %>"
-                                onclick="openEditUserModal(this)">
-                                Edit
-                            </button>
 
-                            <button
-                                type="button"
-                                class="table-delete-btn"
-                                onclick="deleteUser('<%= user.getUserId() %>')">
-                                Delete
-                            </button>
+                        <td>
+                            <span class="status-text status-<%= safe(user.getStatus()).toLowerCase().replace(" ", "-") %>">
+                                <%= safe(user.getStatus()) %>
+                            </span>
+                        </td>
+
+                        <td>
+                            <div class="action-buttons">
+                                <button
+                                    type="button"
+                                    class="table-action-btn"
+                                    data-id="<%= user.getUserId() %>"
+                                    data-name="<%= safe(user.getFullName()) %>"
+                                    data-email="<%= safe(user.getEmail()) %>"
+                                    data-phone="<%= safe(user.getPhone()) %>"
+                                    data-role="<%= safe(user.getRole()) %>"
+                                    data-membership="<%= safe(user.getMembershipType()) %>"
+                                    data-status="<%= safe(user.getStatus()) %>"
+                                    onclick="openEditUserModal(this)">
+                                    Edit
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="table-delete-btn"
+                                    onclick="deleteUser('<%= user.getUserId() %>')">
+                                    Delete
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 <%
                         }
                     } else {
                 %>
-                    <tr>
-                        <td colspan="8" style="text-align:center;">No users found.</td>
+                    <tr class="no-record-row">
+                        <td colspan="8">No users found.</td>
                     </tr>
                 <%
                     }
@@ -124,7 +289,7 @@
     <div class="modal-box">
         <div class="modal-header">
             <h2 id="modalTitle">Edit User</h2>
-            <button type="button" class="modal-close" onclick="closeUserModal()">×</button>
+            <button type="button" class="modal-close" onclick="closeUserModal()">&times;</button>
         </div>
 
         <p id="modalMessage" class="modal-message"></p>
@@ -165,6 +330,31 @@
 <jsp:include page="footer.jsp" />
 
 <script>
+    function searchTable(inputId, tableId) {
+        let input = document.getElementById(inputId);
+        let table = document.getElementById(tableId);
+
+        if (!input || !table) {
+            return;
+        }
+
+        input.addEventListener("keyup", function () {
+            let filter = input.value.toLowerCase();
+            let tbody = table.getElementsByTagName("tbody")[0];
+            let rows = tbody.getElementsByTagName("tr");
+
+            for (let i = 0; i < rows.length; i++) {
+                let rowText = rows[i].innerText.toLowerCase();
+
+                if (rowText.indexOf(filter) > -1) {
+                    rows[i].style.display = "";
+                } else {
+                    rows[i].style.display = "none";
+                }
+            }
+        });
+    }
+
     function openEditUserModal(button) {
         document.getElementById("userId").value = button.dataset.id;
         document.getElementById("fullName").value = button.dataset.name;
@@ -237,6 +427,8 @@
             closeUserModal();
         }
     }
+
+    searchTable("userSearch", "userTable");
 </script>
 
 </body>

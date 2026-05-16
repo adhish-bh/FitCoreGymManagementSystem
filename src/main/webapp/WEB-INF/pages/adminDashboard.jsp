@@ -1,142 +1,190 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+
+<%!
+    public int getInt(Object value) {
+        if (value == null) return 0;
+
+        try {
+            return Integer.parseInt(value.toString());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+%>
+
+<%
+    int totalUsers = getInt(request.getAttribute("totalUsers"));
+    int totalStaff = getInt(request.getAttribute("totalStaff"));
+    int totalFacilities = getInt(request.getAttribute("totalFacilities"));
+    int totalEquipment = getInt(request.getAttribute("totalEquipment"));
+    int totalMerchandise = getInt(request.getAttribute("totalMerchandise"));
+
+    int maxValue = Math.max(totalUsers, Math.max(totalStaff, Math.max(totalFacilities, Math.max(totalEquipment, totalMerchandise))));
+    if (maxValue == 0) {
+        maxValue = 1;
+    }
+
+    int userBar = (totalUsers * 100) / maxValue;
+    int staffBar = (totalStaff * 100) / maxValue;
+    int facilityBar = (totalFacilities * 100) / maxValue;
+    int equipmentBar = (totalEquipment * 100) / maxValue;
+    int merchandiseBar = (totalMerchandise * 100) / maxValue;
+%>
+
 <!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
     <title>Admin Dashboard - FitCore</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/CSS/dashboard.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/CSS/dashboard.css?v=50">
 </head>
-<body>
-    <jsp:include page="header.jsp" />
 
-    <main class="dashboard-page">
+<body class="dashboard-gradient-page">
 
-        <section class="hero-section">
-            <div class="hero-content">
-                <p class="hero-tag">FITCORE ADMIN CONTROL</p>
-                <h1>Welcome Back, Admin</h1>
-                <p class="hero-description">
-                    Oversee users, staff, gym facilities, equipment, and merchandise from one streamlined control center.
-                </p>
-                <div class="hero-actions">
-                    <a href="${pageContext.request.contextPath}/admin/staff" class="hero-btn primary-btn">Manage Staff</a>
-                    <a href="${pageContext.request.contextPath}/admin/equipment" class="hero-btn secondary-btn">View Equipment</a>
-                </div>
-            </div>
+<jsp:include page="header.jsp" />
 
-            <div class="hero-image-card">
-                <img src="${pageContext.request.contextPath}/images/FITCORE.png" alt="FitCore Logo">
-            </div>
-        </section>
+<main class="dashboard-page">
 
-        <section class="stats-section">
-    <div class="stat-card">
-        <h3>Total Users</h3>
-        <p><%= request.getAttribute("totalUsers") %></p>
-    </div>
-
-    <div class="stat-card">
-        <h3>Total Staff</h3>
-        <p><%= request.getAttribute("totalStaff") %></p>
-    </div>
-
-    <div class="stat-card">
-        <h3>Total Facilities</h3>
-        <p><%= request.getAttribute("totalFacilities") %></p>
-    </div>
-
-    <div class="stat-card">
-        <h3>Total Equipment</h3>
-        <p><%= request.getAttribute("totalEquipment") %></p>
-    </div>
-
-    <div class="stat-card">
-        <h3>Merchandise Items</h3>
-        <p><%= request.getAttribute("totalMerchandise") %></p>
-    </div>
-</section>
-
-        <section class="about-system-section">
-            <div class="section-heading">
-                <p class="section-tag">ABOUT THE SYSTEM</p>
-                <h2>Built for strong, simple gym operations</h2>
-            </div>
-            <p class="section-description">
-                FitCore helps administrators manage the core operations of a modern gym. From tracking members and staff
-                to organizing facilities, equipment, and merchandise, the system keeps daily management efficient and structured.
+    <section class="dashboard-hero-grid">
+        <div class="dashboard-hero-content">
+            <p class="hero-tag">FITCORE ADMIN AREA</p>
+            <h1>Admin Dashboard</h1>
+            <p>
+                Welcome back, Admin. Monitor users, staff, facilities, equipment, and merchandise
+                through a clean visual overview.
             </p>
-        </section>
+        </div>
 
-        <section class="module-section">
-            <div class="section-heading">
-                <p class="section-tag">MANAGEMENT MODULES</p>
-                <h2>Control every major area of the gym</h2>
+        <div class="dashboard-hero-image">
+            <img src="${pageContext.request.contextPath}/images/equipment.jpg" alt="FitCore Gym">
+            <div class="hero-image-overlay">
+                <h2>FitCore Gym</h2>
+                <p>Train Harder. Build Power.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="dashboard-card-grid">
+        <div class="stat-card">
+            <span>Total Users</span>
+            <h2><%= totalUsers %></h2>
+            <p>Registered members</p>
+        </div>
+
+        <div class="stat-card">
+            <span>Total Staff</span>
+            <h2><%= totalStaff %></h2>
+            <p>Active workforce</p>
+        </div>
+
+        <div class="stat-card">
+            <span>Facilities</span>
+            <h2><%= totalFacilities %></h2>
+            <p>Available gym spaces</p>
+        </div>
+
+        <div class="stat-card">
+            <span>Equipment</span>
+            <h2><%= totalEquipment %></h2>
+            <p>Tracked equipment</p>
+        </div>
+
+        <div class="stat-card">
+            <span>Merchandise</span>
+            <h2><%= totalMerchandise %></h2>
+            <p>Store items</p>
+        </div>
+    </section>
+
+    <section class="visual-dashboard-grid">
+
+        <div class="visual-card large-visual-card">
+            <div class="visual-card-header">
+                <div>
+                    <p class="section-tag">SYSTEM OVERVIEW</p>
+                    <h2>Database Records</h2>
+                </div>
             </div>
 
-            <div class="module-grid">
-                <div class="module-card">
-                    <img src="${pageContext.request.contextPath}/images/users.jpg" alt="Users">
-                    <div class="module-card-content">
-                        <h3>User Management</h3>
-                        <p>Manage member profiles, roles, and gym access records.</p>
-                        <a href="${pageContext.request.contextPath}/admin/users">Open Module</a>
+            <div class="bar-chart">
+                <div class="bar-row">
+                    <span>Users</span>
+                    <div class="bar-track">
+                        <div class="bar-fill" style="width:<%= userBar %>%"></div>
                     </div>
+                    <strong><%= totalUsers %></strong>
                 </div>
 
-                <div class="module-card">
-                    <img src="${pageContext.request.contextPath}/images/staff.jpg" alt="Staff">
-                    <div class="module-card-content">
-                        <h3>Staff Management</h3>
-                        <p>Handle staff records, shifts, and role assignments.</p>
-                        <a href="${pageContext.request.contextPath}/admin/staff">Open Module</a>
+                <div class="bar-row">
+                    <span>Staff</span>
+                    <div class="bar-track">
+                        <div class="bar-fill" style="width:<%= staffBar %>%"></div>
                     </div>
+                    <strong><%= totalStaff %></strong>
                 </div>
 
-                <div class="module-card">
-                    <img src="${pageContext.request.contextPath}/images/facility.jpg" alt="Facilities">
-                    <div class="module-card-content">
-                        <h3>Facility Management</h3>
-                        <p>Organize workout areas, rooms, and service spaces.</p>
-                        <a href="${pageContext.request.contextPath}/admin/facilities">Open Module</a>
+                <div class="bar-row">
+                    <span>Facilities</span>
+                    <div class="bar-track">
+                        <div class="bar-fill" style="width:<%= facilityBar %>%"></div>
                     </div>
+                    <strong><%= totalFacilities %></strong>
                 </div>
 
-                <div class="module-card">
-                    <img src="${pageContext.request.contextPath}/images/equipment.jpg" alt="Equipment">
-                    <div class="module-card-content">
-                        <h3>Equipment Management</h3>
-                        <p>Monitor gym machines, quantities, and maintenance condition.</p>
-                        <a href="${pageContext.request.contextPath}/admin/equipment">Open Module</a>
+                <div class="bar-row">
+                    <span>Equipment</span>
+                    <div class="bar-track">
+                        <div class="bar-fill" style="width:<%= equipmentBar %>%"></div>
                     </div>
+                    <strong><%= totalEquipment %></strong>
                 </div>
 
-                <div class="module-card">
-                    <img src="${pageContext.request.contextPath}/images/merchandise.jpg" alt="Merchandise">
-                    <div class="module-card-content">
-                        <h3>Merchandise Management</h3>
-                        <p>Track apparel, accessories, and product stock levels.</p>
-                        <a href="${pageContext.request.contextPath}/admin/merchandise">Open Module</a>
+                <div class="bar-row">
+                    <span>Merchandise</span>
+                    <div class="bar-track">
+                        <div class="bar-fill" style="width:<%= merchandiseBar %>%"></div>
                     </div>
+                    <strong><%= totalMerchandise %></strong>
                 </div>
             </div>
-        </section>
+        </div>
 
-        <section class="admin-note-section">
-            <div class="section-heading">
-                <p class="section-tag">ADMIN NOTES</p>
-                <h2>Today’s system overview</h2>
+        <div class="visual-card">
+            <div class="visual-card-header">
+                <div>
+                    <p class="section-tag">MEMBERSHIP</p>
+                    <h2>Member Activity</h2>
+                </div>
             </div>
-            <div class="admin-note-box">
-                <p>
-                    Welcome to the FitCore control panel. Use this dashboard to monitor operations, review module data,
-                    and manage the gym with confidence. Keep records updated, maintain staff coordination, and ensure the
-                    equipment and facilities remain ready for peak performance.
-                </p>
+
+            <div class="donut-wrapper">
+                <div class="donut-chart"></div>
+                <div>
+                    <p><span class="dot red-dot"></span> Premium Members</p>
+                    <p><span class="dot orange-dot"></span> Standard Members</p>
+                    <p><span class="dot gray-dot"></span> Inactive Accounts</p>
+                </div>
             </div>
-        </section>
+        </div>
 
-    </main>
+    </section>
 
-    <jsp:include page="footer.jsp" />
+    <section class="quick-action-section">
+        <p class="section-tag">QUICK ACTIONS</p>
+        <h2>Manage FitCore</h2>
+
+        <div class="quick-action-grid">
+            <a href="${pageContext.request.contextPath}/admin/users">Manage Users</a>
+            <a href="${pageContext.request.contextPath}/admin/staff">Manage Staff</a>
+            <a href="${pageContext.request.contextPath}/admin/facilities">Manage Facilities</a>
+            <a href="${pageContext.request.contextPath}/admin/equipment">Manage Equipment</a>
+            <a href="${pageContext.request.contextPath}/admin/merchandise">Manage Merchandise</a>
+        </div>
+    </section>
+
+</main>
+
+<jsp:include page="footer.jsp" />
+
 </body>
 </html>

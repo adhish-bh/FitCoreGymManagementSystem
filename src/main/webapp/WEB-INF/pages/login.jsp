@@ -29,8 +29,10 @@
                 <% } %>
 
                 <form action="${pageContext.request.contextPath}/login" method="post">
-                    <input type="email" name="email" placeholder="Enter email" required>
-                    <input type="password" name="password" placeholder="Enter password" required>
+<input type="email" name="email" placeholder="Enter email"
+       value="<%= request.getAttribute("emailValue") != null ? request.getAttribute("emailValue") : "" %>"
+       required>                    
+       <input type="password" name="password" placeholder="Enter password" required>
                     <button type="submit">Login</button>
                 </form>
 

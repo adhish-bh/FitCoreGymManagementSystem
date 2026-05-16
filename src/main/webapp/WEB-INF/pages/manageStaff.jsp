@@ -1,5 +1,8 @@
 <%@ page import="java.util.List" %>
+<%@ page import="java.util.ArrayList" %>
 <%@ page import="com.fitcore.model.StaffModel" %>
+<%@ page import="com.fitcore.dsa.DSAAlgorithms" %>
+<%@ page import="com.fitcore.dsa.DSAStore" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 
 <%!
@@ -14,16 +17,56 @@
     }
 %>
 
+<%
+    List<StaffModel> originalStaffList = (List<StaffModel>) request.getAttribute("staffList");
+    List<StaffModel> staffList = new ArrayList<StaffModel>();
+
+    if (originalStaffList != null) {
+        staffList.addAll(originalStaffList);
+    }
+
+    String sort = request.getParameter("sort");
+
+    if ("salary".equals(sort)) {
+        DSAAlgorithms.sortStaffBySalary(staffList);
+    }
+
+    String stackMessage = "";
+    String stackAction = request.getParameter("stackAction");
+
+    if ("push".equals(stackAction)) {
+        String actionText = request.getParameter("actionText");
+
+        if (actionText != null && !actionText.trim().isEmpty()) {
+            DSAStore.pushAdminAction(actionText.trim());
+            stackMessage = "Recent admin activity added.";
+        } else {
+            stackMessage = "Activity cannot be empty.";
+        }
+    } else if ("pop".equals(stackAction)) {
+        String removedAction = DSAStore.popAdminAction();
+
+        if (removedAction == null) {
+            stackMessage = "No recent admin activity available.";
+        } else {
+            stackMessage = "Removed latest activity: " + removedAction;
+        }
+    }
+
+    List<String> adminActionStack = DSAStore.getAdminActionStackItems();
+%>
+
 <!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
     <title>Staff Management - FitCore</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/CSS/dashboard.css?v=20">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/CSS/form.css?v=20">
+<link rel="stylesheet" href="${pageContext.request.contextPath}/CSS/dashboard.css?v=58">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/CSS/form.css?v=57">
 </head>
 
-<body>
+<body class="dashboard-gradient-page">
+
 <jsp:include page="header.jsp" />
 
 <main class="dashboard-page">
@@ -33,27 +76,100 @@
             <p class="hero-tag">FITCORE STAFF MODULE</p>
             <h1>Staff Management</h1>
             <p class="hero-description">
-                Review, add, update, and manage staff records for trainers, receptionists, and gym personnel.
+                Review, add, update, sort, and manage FitCore staff records.
             </p>
         </div>
 
         <div class="hero-image-card">
-            <img src="${pageContext.request.contextPath}/images/FITCORE.png" alt="FitCore Logo">
+            <img src="${pageContext.request.contextPath}/images/staff.jpg" alt="Staff Management">
         </div>
     </section>
 
     <section class="module-section">
-        <div class="section-heading action-heading">
-            <div>
+
+        <div class="records-topbar">
+            <div class="records-title-block">
+                <p class="section-tag">STAFF TOOLS</p>
+                <h2>Manage Staff Records</h2>
+                <p>Use quick tools to organize staff records and track recent admin activity.</p>
+            </div>
+        </div>
+
+        <div class="management-tools">
+
+            <div class="tool-group">
+                <span>Sort Staff</span>
+                <a href="${pageContext.request.contextPath}/admin/staff?sort=salary">Salary</a>
+                <a href="${pageContext.request.contextPath}/admin/staff">Reset</a>
+            </div>
+
+            <% if ("salary".equals(sort)) { %>
+                <div class="tool-result">
+                    Staff records are currently sorted by salary.
+                </div>
+            <% } %>
+
+        </div>
+
+        <div class="management-tools">
+
+            <div class="tool-group">
+                <span>Recent Admin Activity</span>
+            </div>
+
+            <form method="get" action="${pageContext.request.contextPath}/admin/staff" class="tool-search-form">
+                <input type="hidden" name="stackAction" value="push">
+                <input type="text" name="actionText" placeholder="Example: Updated trainer salary" required>
+                <button type="submit">Add Activity</button>
+            </form>
+
+            <form method="get" action="${pageContext.request.contextPath}/admin/staff" class="tool-search-form">
+                <input type="hidden" name="stackAction" value="pop">
+                <button type="submit">Remove Latest</button>
+            </form>
+
+            <% if (stackMessage != null && !stackMessage.trim().isEmpty()) { %>
+                <div class="tool-result">
+                    <%= safe(stackMessage) %>
+                </div>
+            <% } %>
+
+            <div class="tool-result muted">
+                <strong>Latest Activities:</strong>
+
+                <% if (adminActionStack != null && !adminActionStack.isEmpty()) { %>
+                    <ol style="margin-top: 10px; margin-left: 20px;">
+                        <% for (String item : adminActionStack) { %>
+                            <li><%= safe(item) %></li>
+                        <% } %>
+                    </ol>
+                <% } else { %>
+                    <span>No recent activity stored.</span>
+                <% } %>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="module-section">
+
+        <div class="records-topbar">
+            <div class="records-title-block">
                 <p class="section-tag">STAFF RECORDS</p>
                 <h2>Current Staff Members</h2>
+                <p>Search, add, edit, and remove FitCore staff records.</p>
+            </div>
+
+            <div class="table-search-box">
+                <input type="text" id="staffSearch" placeholder="Search staff...">
             </div>
 
             <button type="button" class="open-modal-btn" onclick="openAddStaffModal()">+ Add Staff</button>
         </div>
 
         <div class="table-wrapper">
-            <table class="styled-table">
+            <table class="styled-table" id="staffTable">
                 <thead>
                     <tr>
                         <th>ID</th>
@@ -70,8 +186,6 @@
 
                 <tbody>
                 <%
-                    List<StaffModel> staffList = (List<StaffModel>) request.getAttribute("staffList");
-
                     if (staffList != null && !staffList.isEmpty()) {
                         for (StaffModel staff : staffList) {
                 %>
@@ -83,37 +197,45 @@
                         <td><%= safe(staff.getPosition()) %></td>
                         <td><%= safe(staff.getShiftTime()) %></td>
                         <td><%= staff.getSalary() %></td>
-                        <td><%= safe(staff.getStatus()) %></td>
-                        <td>
-                            <button
-                                type="button"
-                                class="table-action-btn"
-                                data-id="<%= staff.getStaffId() %>"
-                                data-name="<%= safe(staff.getFullName()) %>"
-                                data-email="<%= safe(staff.getEmail()) %>"
-                                data-phone="<%= safe(staff.getPhone()) %>"
-                                data-position="<%= safe(staff.getPosition()) %>"
-                                data-shift="<%= safe(staff.getShiftTime()) %>"
-                                data-salary="<%= staff.getSalary() %>"
-                                data-status="<%= safe(staff.getStatus()) %>"
-                                onclick="openEditStaffModal(this)">
-                                Edit
-                            </button>
 
-                            <button
-                                type="button"
-                                class="table-delete-btn"
-                                onclick="deleteStaff('<%= staff.getStaffId() %>')">
-                                Delete
-                            </button>
+                        <td>
+                            <span class="status-text status-<%= safe(staff.getStatus()).toLowerCase().replace(" ", "-") %>">
+                                <%= safe(staff.getStatus()) %>
+                            </span>
+                        </td>
+
+                        <td>
+                            <div class="action-buttons">
+                                <button
+                                    type="button"
+                                    class="table-action-btn"
+                                    data-id="<%= staff.getStaffId() %>"
+                                    data-name="<%= safe(staff.getFullName()) %>"
+                                    data-email="<%= safe(staff.getEmail()) %>"
+                                    data-phone="<%= safe(staff.getPhone()) %>"
+                                    data-position="<%= safe(staff.getPosition()) %>"
+                                    data-shift="<%= safe(staff.getShiftTime()) %>"
+                                    data-salary="<%= staff.getSalary() %>"
+                                    data-status="<%= safe(staff.getStatus()) %>"
+                                    onclick="openEditStaffModal(this)">
+                                    Edit
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="table-delete-btn"
+                                    onclick="deleteStaff('<%= staff.getStaffId() %>')">
+                                    Delete
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 <%
                         }
                     } else {
                 %>
-                    <tr>
-                        <td colspan="9" style="text-align:center;">No staff records found.</td>
+                    <tr class="no-record-row">
+                        <td colspan="9">No staff records found.</td>
                     </tr>
                 <%
                     }
@@ -129,7 +251,7 @@
     <div class="modal-box">
         <div class="modal-header">
             <h2 id="modalTitle">Add Staff</h2>
-            <button type="button" class="modal-close" onclick="closeStaffModal()">×</button>
+            <button type="button" class="modal-close" onclick="closeStaffModal()">&times;</button>
         </div>
 
         <p id="modalMessage" class="modal-message"></p>
@@ -138,8 +260,11 @@
             <input type="hidden" id="staffId" name="staffId">
 
             <input type="text" id="fullName" name="fullName" placeholder="Full Name" required>
+
             <input type="email" id="email" name="email" placeholder="Email Address" required>
+
             <input type="text" id="phone" name="phone" placeholder="Phone Number" maxlength="10" required>
+
             <input type="text" id="position" name="position" placeholder="Position" required>
 
             <select id="shiftTime" name="shiftTime" required>
@@ -149,7 +274,7 @@
                 <option value="Full Day">Full Day</option>
             </select>
 
-            <input type="number" id="salary" name="salary" placeholder="Salary" required>
+            <input type="number" id="salary" name="salary" placeholder="Salary" min="1" step="0.01" required>
 
             <select id="status" name="status" required>
                 <option value="">Select Status</option>
@@ -167,13 +292,40 @@
 <script>
     let editMode = false;
 
+    function searchTable(inputId, tableId) {
+        let input = document.getElementById(inputId);
+        let table = document.getElementById(tableId);
+
+        if (!input || !table) {
+            return;
+        }
+
+        input.addEventListener("keyup", function () {
+            let filter = input.value.toLowerCase();
+            let tbody = table.getElementsByTagName("tbody")[0];
+            let rows = tbody.getElementsByTagName("tr");
+
+            for (let i = 0; i < rows.length; i++) {
+                let rowText = rows[i].innerText.toLowerCase();
+
+                if (rowText.indexOf(filter) > -1) {
+                    rows[i].style.display = "";
+                } else {
+                    rows[i].style.display = "none";
+                }
+            }
+        });
+    }
+
     function openAddStaffModal() {
         editMode = false;
+
         document.getElementById("staffForm").reset();
         document.getElementById("staffId").value = "";
         document.getElementById("modalTitle").innerText = "Add Staff";
         document.getElementById("modalSubmitBtn").innerText = "Add Staff";
         document.getElementById("modalMessage").innerText = "";
+
         document.getElementById("staffModal").classList.add("active");
     }
 
@@ -192,6 +344,7 @@
         document.getElementById("modalTitle").innerText = "Edit Staff";
         document.getElementById("modalSubmitBtn").innerText = "Update Staff";
         document.getElementById("modalMessage").innerText = "";
+
         document.getElementById("staffModal").classList.add("active");
     }
 
@@ -227,7 +380,7 @@
     });
 
     function deleteStaff(id) {
-        if (!confirm("Are you sure you want to delete this staff member?")) {
+        if (!confirm("Are you sure you want to delete this staff record?")) {
             return;
         }
 
@@ -255,6 +408,9 @@
             closeStaffModal();
         }
     }
+
+    searchTable("staffSearch", "staffTable");
 </script>
+
 </body>
 </html>
